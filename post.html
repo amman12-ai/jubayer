@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post Item - Lost & Found</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<style>
+body{background:#f0f2f5;}
+.card{border-radius:12px; transition:0.3s;}
+.card:hover{transform:translateY(-5px); box-shadow:0 8px 20px rgba(0,0,0,0.15);}
+#postSection{margin-bottom:50px;}
+#itemsList .card{cursor:pointer;}
+</style>
+</head>
+<body>
+
+<!-- Login Guard -->
+<script>
+if(localStorage.getItem('isLoggedIn')!=='true'){window.location.href="login.html";}
+const user = JSON.parse(localStorage.getItem('loggedUser'));
+</script>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-success sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">Lost & Found</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="lost.html">Lost Items</a></li>
+        <li class="nav-item"><a class="nav-link" href="found.html">Found Items</a></li>
+        <li class="nav-item"><a class="nav-link active" href="post.html">Post Item</a></li>
+        <li class="nav-item"><a class="nav-link" href="profile.html"><i class="bi bi-person-circle fs-4"></i></a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="logout()">Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Post Form -->
+<section id="postSection" class="container mt-4">
+  <h2>Post New Item</h2>
+  <form id="postForm" class="row g-3">
+    <div class="col-md-4"><input type="text" id="itemName" class="form-control" placeholder="Item Name" required></div>
+    <div class="col-md-2">
+      <select id="itemType" class="form-select" required>
+        <option value="">Select Type</option>
+        <option value="lost">Lost</option>
+        <option value="found">Found</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select id="itemCategory" class="form-select" required>
+        <option value="">Select Category</option>
+        <option>Mobile</option>
+        <option>Wallet</option>
+        <option>ID Card</option>
+        <option>Documents</option>
+        <option>Bag</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="col-md-3"><input type="file" id="itemImage" class="form-control" accept="image/*" required></div>
+    <div class="col-md-6"><textarea id="itemDesc" class="form-control" placeholder="Description" rows="3" required></textarea></div>
+    <div class="col-md-3"><input type="text" id="itemLocation" class="form-control" placeholder="Location" required></div>
+    <div class="col-md-3"><input type="text" id="itemContact" class="form-control" placeholder="Contact Info"></div>
+    <div class="col-md-12 d-grid"><button type="submit" class="btn btn-success">Add Item</button></div>
+  </form>
+</section>
+
+<!-- All Posted Items -->
+<section class="container" id="itemsList">
+  <h3 class="mb-3">Your Posted Items</h3>
+  <div class="row" id="postsContainer">
+    <!-- Cards will appear here -->
+  </div>
+</section>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function logout(){
+  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('loggedUser');
+  window.location.href="login.html";
+}
+
+// Load existing items
+let allItems = JSON.parse(localStorage.getItem('allItems')) || [];
+
+// Render posted items
+function renderPosts(){
+  const container = document.getElementById('postsContainer');
+  container.innerHTML = '';
+  const userItems = allItems.filter(i=>i.postedBy===user.email);
+  if(userItems.length===0){
+    container.innerHTML = '<p class="text-center">No posts yet.</p>';
+    return;
+  }
+  userItems.forEach((i,index)=>{
+    const card = `<div class="col-md-4 mb-3">
+      <div class="card h-100">
+        <img src="${i.img}" class="card-img-top rounded">
+        <div class="card-body">
+          <span class="badge bg-secondary mb-2">${i.type.toUpperCase()}</span>
+          <h5 class="card-title">${i.name}</h5>
+          <p class="card-text">${i.desc}</p>
+          <p class="small text-muted">${i.location} | ${i.date}</p>
+        </div>
+      </div>
+    </div>`;
+    container.innerHTML += card;
+  });
+}
+
+// Handle new post
+document.getElementById('postForm').addEventListener('submit', function(e){
+  e.preventDefault();
+
+  const name = document.getElementById('itemName').value;
+  const type = document.getElementById('itemType').value;
+  const category = document.getElementById('itemCategory').value;
+  const location = document.getElementById('itemLocation').value;
+  const desc = document.getElementById('itemDesc').value;
+  const contact = document.getElementById('itemContact').value || 'N/A';
+  const imageFile = document.getElementById('itemImage').files[0];
+
+  if(!imageFile) return alert("Please select an image!");
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const newItem = {
+      id: Date.now(),
+      name, type, category, location, desc, contact,
+      date: new Date().toLocaleDateString(),
+      img: e.target.result,
+      postedBy: user.email
+    };
+    allItems.push(newItem);
+    localStorage.setItem('allItems', JSON.stringify(allItems));
+    alert("Item posted successfully!");
+    document.getElementById('postForm').reset();
+    renderPosts();
+    // Scroll to posts section
+    document.getElementById('itemsList').scrollIntoView({behavior:'smooth'});
+  };
+  reader.readAsDataURL(imageFile);
+});
+
+// Initial render
+renderPosts();
+</script>
+
+</body>
+</html>
